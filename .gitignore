@@ -1,0 +1,9 @@
+.descargas/
+android/build/
+android/app/build/
+android/.gradle/
+android/.kotlin/
+android/local.properties
+android/dist/
+__pycache__/
+*.log

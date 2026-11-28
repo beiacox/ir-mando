@@ -1,0 +1,27 @@
+# Mando IR (apps/ir-mando)
+
+Mando universal de TV por el emisor infrarrojo del teléfono. Android nativo, Kotlin + Compose, sin
+dependencias fuera de AndroidX (nada de DataStore/serialization: la caché de Gradle offline no los tiene).
+
+## Comandos
+- `cd android && ./gw.sh --offline testDebugUnitTest assembleRelease` → `android/dist/mando-ir-<ver>.apk`
+  (JDK 21 + caché Gradle de `apps/ffmpeg-android/.tools`; en el disco mecánico tarda >10 min la 1.ª vez: lanzar en segundo plano).
+- `./gw.sh instalar` → compila e instala por ADB. Teléfono de pruebas: POCO F8 Pro del usuario, ver
+  `apps/ffmpeg-android/CLAUDE.md` (ADB por wifi, puerto por mDNS; **no** conectar a 10.0.0.170, es una TV).
+- Base de códigos: `herramientas/descargar_fuentes.sh` (o solo `python3 -I herramientas/construir_base.py`
+  si `.descargas/` ya existe). `codigos.txt` se versiona; `.descargas/` no.
+
+## Decisiones
+- La TV del usuario es **AIWA** (en RD se venden Google TV/Android TV de OEM, serie G: AW32B4SMG, AW43B4SFG…).
+  No hay códigos públicos verificados de esos modelos: por eso el asistente AIWA sigue con los OEM
+  (`BaseCodigos.FABRICANTES_OEM`) y existe la búsqueda automática. Si el usuario confirma cuál funcionó,
+  anotarlo en `PROGRESO.md` y ponerlo primero.
+- Direcciones/comandos con la **misma convención que Flipper Zero** (NECext = 16 bits crudos, NEC42 = 13+8 bits).
+  Los CSV de probonopd se leen del original (el conversor de Flipper rompe el protocolo «Aiwa»).
+- Interfaz y comentarios en español. Paquete `app.irmando` (`do` es palabra reservada en Java).
+- Firma: `android/keystore/mando-ir.jks` (contraseña `mando-ir`), incluida a propósito para instalar desde cualquier PC.
+
+## Trampas
+- `ConsumerIrManager.transmit` bloquea y rechaza patrones ≥ 2 s; `Emisor` recorta y usa un hilo único.
+- RC5/RC6: el conmutador cambia en cada pulsación, no en las repeticiones (`codificar(s, repeticion = true)`).
+- No hay emulador con IR: probar en el teléfono real (o ver logs «Emisor» en modo demostración).
