@@ -19,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -60,13 +59,15 @@ fun BotonIr(
     val vista = LocalView.current
     var pulsado by remember { mutableStateOf(false) }
     val etiqueta = app.irmando.datos.Tecla.etiqueta(tecla)
+    val tintaFinal = if (activo) tinta else tinta.copy(alpha = 0.3f)
     Box(
         modifier
             .size(ancho, tam)
             .clip(forma)
-            .background(if (pulsado) Colores.botonPulsado else fondo)
+            // Inactivo = colores atenuados (sin capa de transparencia: con Modifier.alpha el fondo de los
+            // botones activos desaparecía al cargar la base).
+            .background(if (pulsado) Colores.botonPulsado else if (activo) fondo else fondo.copy(alpha = fondo.alpha * 0.35f))
             .border(1.dp, if (estado.modoEdicion) Colores.acento.copy(alpha = 0.6f) else Colores.borde, forma)
-            .alpha(if (activo) 1f else 0.3f)
             .semantics {
                 contentDescription = etiqueta
                 role = Role.Button
@@ -90,8 +91,8 @@ fun BotonIr(
         contentAlignment = Alignment.Center,
     ) {
         when {
-            icono != null -> Icon(icono, contentDescription = null, tint = tinta, modifier = Modifier.size(tam * 0.42f))
-            else -> Text(texto ?: etiqueta, color = tinta, fontSize = tamTexto, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            icono != null -> Icon(icono, contentDescription = null, tint = tintaFinal, modifier = Modifier.size(tam * 0.42f))
+            else -> Text(texto ?: etiqueta, color = tintaFinal, fontSize = tamTexto, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }

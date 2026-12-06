@@ -6,8 +6,8 @@ dependencias fuera de AndroidX (nada de DataStore/serialization: la caché de Gr
 ## Comandos
 - `cd android && ./gw.sh --offline testDebugUnitTest assembleRelease` → `android/dist/mando-ir-<ver>.apk`
   (JDK 21 + caché Gradle de `apps/ffmpeg-android/.tools`; en el disco mecánico tarda >10 min la 1.ª vez: lanzar en segundo plano).
-- `./gw.sh instalar` → compila e instala por ADB. Teléfono de pruebas: POCO F8 Pro del usuario, ver
-  `apps/ffmpeg-android/CLAUDE.md` (ADB por wifi, puerto por mDNS; **no** conectar a 10.0.0.170, es una TV).
+- `./gw.sh instalar` → compila e instala por ADB. Teléfono de pruebas: el POCO F8 Pro del usuario (ver
+  `apps/ffmpeg-android/CLAUDE.md` para la conexión ADB por wifi).
 - Base de códigos: `herramientas/descargar_fuentes.sh` (o solo `python3 -I herramientas/construir_base.py`
   si `.descargas/` ya existe). `codigos.txt` se versiona; `.descargas/` no.
 
@@ -21,7 +21,8 @@ dependencias fuera de AndroidX (nada de DataStore/serialization: la caché de Gr
 - Direcciones/comandos con la **misma convención que Flipper Zero** (NECext = 16 bits crudos, NEC42 = 13+8 bits).
   Los CSV de probonopd se leen del original (el conversor de Flipper rompe el protocolo «Aiwa»).
 - Interfaz y comentarios en español. Paquete `app.irmando` (`do` es palabra reservada en Java).
-- Firma: `android/keystore/mando-ir.jks` (contraseña `mando-ir`), incluida a propósito para instalar desde cualquier PC.
+- **Repo público** (`beiacox/ir-mando`, GPL-3.0). La clave de firma `android/keystore/mando-ir.jks` está **solo en local**
+  (ignorada por git y purgada del historial); sin ella se firma con la de depuración. Releases: `gh release create vX.Y.Z` con el APK.
 
 ## Trampas
 - `ConsumerIrManager.transmit` rechaza patrones ≥ 2 s; `Emisor` recorta y usa un hilo único.

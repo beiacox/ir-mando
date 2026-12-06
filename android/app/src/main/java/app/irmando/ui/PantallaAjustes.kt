@@ -5,6 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -189,6 +190,7 @@ private fun CopiarDeMando(estado: Estado, tecla: String, cerrar: () -> Unit) {
     )
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun PantallaAjustes(estado: Estado) {
     val ctx = LocalContext.current
@@ -214,9 +216,9 @@ fun PantallaAjustes(estado: Estado) {
                     Text(tv.nombre, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                     val m = estado.mandoDe(tv)
                     Text((m?.let { "Mando de la base: ${it.nombre} (${it.fuente})" } ?: "Mando importado/personalizado") +
-                        " · ${estado.botones(tv).size} botones" + if (tv.propios.isNotEmpty()) " · ${tv.propios.size} personalizados" else "",
+                        " · ${estado.botones(tv).size} botones" + if (tv.propios.isNotEmpty()) " · ${tv.propios.size} " + if (tv.propios.size == 1) "personalizado" else "personalizados" else "",
                         color = Colores.tenue, fontSize = 13.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { renombrar = true }) { Text("Renombrar") }
                         OutlinedButton(onClick = { exportar.launch("${tv.nombre}.ir") }) { Text("Exportar .ir") }
                         OutlinedButton(onClick = { borrar = true }) { Text("Borrar") }
