@@ -7,3 +7,4 @@ android/local.properties
 android/dist/
 __pycache__/
 *.log
+android/keystore/

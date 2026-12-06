@@ -16,22 +16,26 @@ android {
         versionName = "1.0.0"
     }
 
+    // La clave de firma oficial NO está en el repositorio (es público). Si existe android/keystore/mando-ir.jks
+    // se usa (contraseña en MANDO_IR_CLAVE); si no, se firma con la clave de depuración de cada PC, que sirve
+    // para instalar pero no para actualizar una instalación firmada con la clave oficial.
+    val claveOficial = rootProject.file("keystore/mando-ir.jks")
     signingConfigs {
-        // Clave propia del proyecto incluida en el repo para poder compilar e instalar en cualquier PC.
-        create("propia") {
-            storeFile = rootProject.file("keystore/mando-ir.jks")
-            storePassword = "mando-ir"
+        if (claveOficial.exists()) create("propia") {
+            storeFile = claveOficial
+            storePassword = System.getenv("MANDO_IR_CLAVE") ?: "mando-ir"
             keyAlias = "mando-ir"
-            keyPassword = "mando-ir"
+            keyPassword = System.getenv("MANDO_IR_CLAVE") ?: "mando-ir"
         }
     }
+    val firma = if (claveOficial.exists()) signingConfigs.getByName("propia") else signingConfigs.getByName("debug")
     buildTypes {
-        getByName("debug") { signingConfig = signingConfigs.getByName("propia") }
+        getByName("debug") { signingConfig = firma }
         getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("propia")
+            signingConfig = firma
         }
     }
     buildFeatures { compose = true }
