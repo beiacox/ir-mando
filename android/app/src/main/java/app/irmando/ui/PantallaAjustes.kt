@@ -118,6 +118,7 @@ fun PantallaEditarBoton(estado: Estado, tecla: String) {
                     if (s == null) estado.aviso = "El código no es válido." else { estado.asignar(tecla, s); estado.atras() }
                 }, Modifier.weight(1f)) { Text("Guardar") }
             }
+            Sugeridos(estado, tecla, actual)
             OutlinedButton(onClick = { copiarDe = true }, Modifier.fillMaxWidth()) { Text("Copiar de otro mando de la base…") }
             if (propio) {
                 TextButton(onClick = { estado.asignar(tecla, null); estado.atras() }) { Text("Quitar personalización (volver al código de la base)") }
@@ -125,6 +126,38 @@ fun PantallaEditarBoton(estado: Estado, tecla: String) {
         }
     }
     if (copiarDe) CopiarDeMando(estado, tecla) { copiarDe = false }
+}
+
+/**
+ * Códigos que usan para esta tecla otros mandos de la base con el mismo protocolo y dirección que el
+ * televisor (los fabricantes reutilizan la misma placa con mandos casi iguales), ordenados por cuántos
+ * mandos los comparten. Sirve cuando el archivo del mando elegido trae mal una tecla suelta.
+ */
+@Composable
+private fun Sugeridos(estado: Estado, tecla: String, actual: Senal?) {
+    val b = estado.botones()
+    val referencia = listOf("POWER", "VOL_UP", "UP", "MENU", "MUTE").firstNotNullOfOrNull { b[it] as? Senal.Protocolo } ?: return
+    val lista = remember(estado.base, tecla, referencia, actual) {
+        estado.base?.mandos.orEmpty()
+            .mapNotNull { it.botones[tecla] as? Senal.Protocolo }
+            .filter { it.protocolo == referencia.protocolo && it.direccion == referencia.direccion && it != actual }
+            .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(8)
+    }
+    if (lista.isEmpty()) return
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Colores.superficie).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text("Códigos sugeridos (misma dirección que tu TV)", color = Colores.acento, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        lista.forEach { (s, n) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${s.protocolo} · cmd 0x${s.comando.toString(16).uppercase()} · $n ${if (n == 1) "mando" else "mandos"}",
+                    Modifier.weight(1f), fontSize = 13.sp)
+                TextButton(onClick = { estado.emisor.enviar(s) }) { Text("Probar") }
+                TextButton(onClick = { estado.asignar(tecla, s); estado.aviso = "Guardado."; estado.atras() }) { Text("Usar") }
+            }
+        }
+    }
 }
 
 /** Lista los mandos de la base que tienen esta tecla, para probar y copiar su código. */
