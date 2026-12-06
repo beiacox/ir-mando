@@ -42,6 +42,8 @@ class CodificadorTest {
         assertEquals(0x1FFFL xor 0x7B, (v shr 13) and 0x1FFF)
         assertEquals(0x4FL, (v shr 26) and 0xFF)
         assertEquals(0xB0L, (v shr 34) and 0xFF)
+        // Repetición propia de Aiwa, no la de NEC
+        assertArrayEquals(intArrayOf(8800, 4400, 550, 90_750), t.repeticion)
     }
 
     @Test fun samsung_power() {

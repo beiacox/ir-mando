@@ -2,6 +2,7 @@ package app.irmando.ir
 
 import android.content.Context
 import android.hardware.ConsumerIrManager
+import android.os.SystemClock
 import android.util.Log
 import app.irmando.datos.Senal
 import java.util.concurrent.Executors
@@ -10,11 +11,19 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * Envía señales por el emisor infrarrojo del teléfono (ConsumerIrManager, permiso TRANSMIT_IR).
  * Todas las emisiones van por un único hilo para que no se mezclen; mantener pulsado repite.
+ *
+ * El ritmo lo marca el reloj, no `transmit()`: en algunos teléfonos (POCO F8 Pro / HyperOS) la llamada
+ * vuelve antes de que la señal termine de salir, y si se encadenan envíos el controlador los rechaza
+ * («ir-spi transmit too fast») y la TV recibe ráfagas rotas.
  */
 class Emisor private constructor(ctx: Context) {
     private val ir = ctx.getSystemService(Context.CONSUMER_IR_SERVICE) as? ConsumerIrManager
     private val hilo = Executors.newSingleThreadExecutor { r -> Thread(r, "emisor-ir").apply { priority = Thread.MAX_PRIORITY } }
     private val pulsacion = AtomicInteger(0)
+    /** Pausa tras cada señal; se puede ajustar para pruebas con `adb shell setprop debug.irmando.pausa <ms>`. */
+    @Volatile private var separacionMs = SEPARACION_MS
+    /** Momento (reloj de arranque, ms) a partir del cual se puede emitir la siguiente señal. */
+    private var libreDesde = 0L
 
     /** Se llama (en el hilo del emisor) cada vez que sale una señal: sirve para el piloto de la interfaz. */
     @Volatile var alEmitir: ((Boolean) -> Unit)? = null
@@ -41,13 +50,17 @@ class Emisor private constructor(ctx: Context) {
     fun mantener(s: Senal): Int {
         val id = pulsacion.incrementAndGet()
         hilo.execute {
+            separacionMs = leerPausaDepuracion() ?: SEPARACION_MS
             val t = Codificador.codificar(s)
             emitir(t.primera, t.frecuencia)
-            // Pausa hasta el siguiente periodo (~110 ms entre comienzos de trama en NEC y similares).
-            dormir((110 - t.duracionUs / 1000).coerceIn(20, 110))
-            while (pulsacion.get() == id) {
+            // Mientras siga pulsado se reenvía la trama completa (no el código corto de repetición NEC):
+            // con la pausa obligatoria entre envíos, la TV lo ve como pulsaciones seguidas, que es lo que
+            // entienden todas. RC5/RC6 conservan el conmutador, así que para ellas sigue siendo «mantener».
+            while (true) {
+                esperarTurno()
+                if (pulsacion.get() != id) break // se soltó mientras esperaba
                 val r = Codificador.codificar(s, repeticion = true)
-                emitir(r.repeticion, r.frecuencia)
+                emitir(r.primera, r.frecuencia)
             }
         }
         return id
@@ -61,18 +74,26 @@ class Emisor private constructor(ctx: Context) {
         hilo.submit { emitir(t.primera, t.frecuencia) }.get()
     }
 
+    /** Espera a que haya terminado de salir la señal anterior (más una pequeña separación). */
+    private fun esperarTurno() = dormir(libreDesde - SystemClock.elapsedRealtime())
+
     private fun emitir(patron: IntArray, frecuencia: Int) {
+        esperarTurno()
+        val inicio = SystemClock.elapsedRealtime()
+        val duracionMs = patron.sumOf { it.toLong() } / 1000
         alEmitir?.invoke(true)
         try {
             if (ir != null && tieneEmisor) {
                 ir.transmit(ajustarFrecuencia(frecuencia), recortar(patron))
             } else {
                 Log.i("Emisor", "Sin emisor IR (modo demostración): ${frecuencia} Hz, ${patron.size} tiempos")
-                dormir(patron.sumOf { it.toLong() } / 1000)
             }
         } catch (e: Exception) {
             Log.w("Emisor", "Fallo al emitir", e)
         } finally {
+            // Tanto si transmit() bloqueó mientras salía la señal como si volvió enseguida, la siguiente
+            // espera a que acabe la señal y luego la pausa mínima del controlador.
+            libreDesde = maxOf(inicio + duracionMs, SystemClock.elapsedRealtime()) + separacionMs
             alEmitir?.invoke(false)
         }
     }
@@ -95,9 +116,20 @@ class Emisor private constructor(ctx: Context) {
         return out.toIntArray()
     }
 
+    private fun leerPausaDepuracion(): Long? = runCatching {
+        Runtime.getRuntime().exec(arrayOf("getprop", "debug.irmando.pausa")).inputStream.bufferedReader().readText().trim().toLongOrNull()?.takeIf { it > 0 }
+    }.getOrNull()
+
     private fun dormir(ms: Long) { if (ms > 0) try { Thread.sleep(ms) } catch (_: InterruptedException) {} }
 
     companion object {
+        /**
+         * Pausa mínima tras cada señal. El controlador IR del POCO F8 Pro (HyperOS) rechaza
+         * («ir-spi transmit too fast») lo que llega antes de 250–300 ms desde el final del envío anterior
+         * (medido en el teléfono: 250 ms → rechazos, 300 ms → ninguno). 320 ms deja margen.
+         */
+        const val SEPARACION_MS = 320L
+
         @Volatile private var instancia: Emisor? = null
         fun de(ctx: Context): Emisor = instancia ?: synchronized(this) {
             instancia ?: Emisor(ctx.applicationContext).also { instancia = it }

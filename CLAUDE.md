@@ -22,6 +22,11 @@ dependencias fuera de AndroidX (nada de DataStore/serialization: la caché de Gr
 - Firma: `android/keystore/mando-ir.jks` (contraseña `mando-ir`), incluida a propósito para instalar desde cualquier PC.
 
 ## Trampas
-- `ConsumerIrManager.transmit` bloquea y rechaza patrones ≥ 2 s; `Emisor` recorta y usa un hilo único.
+- `ConsumerIrManager.transmit` rechaza patrones ≥ 2 s; `Emisor` recorta y usa un hilo único.
+- **POCO F8 Pro / HyperOS**: el controlador IR rechaza («ir-spi transmit too fast», solo en logcat, `transmit`
+  no falla) todo envío antes de 250–300 ms desde el final del anterior. `Emisor.SEPARACION_MS` = 320 ms y,
+  al mantener pulsado, se reenvía la trama completa (no el código corto de repetición NEC). Para medir:
+  `adb shell setprop debug.irmando.pausa <ms>` + `adb shell input swipe …` y contar `too fast` en logcat
+  (ojo: `grep reportIrToOneTrack` cuenta doble por las líneas de ContextImpl; usar `logcat -v brief | grep '^D/ConsumerIrService'`).
 - RC5/RC6: el conmutador cambia en cada pulsación, no en las repeticiones (`codificar(s, repeticion = true)`).
 - No hay emulador con IR: probar en el teléfono real (o ver logs «Emisor» en modo demostración).

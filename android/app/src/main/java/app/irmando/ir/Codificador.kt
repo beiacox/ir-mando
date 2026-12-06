@@ -39,8 +39,9 @@ object Codificador {
             "NECext" -> nec((a and 0xFFFF) or ((c and 0xFFFF) shl 16), 32)
             "NEC42" -> nec(
                 (a and 0x1FFF) or ((a.inv() and 0x1FFF) shl 13) or ((c and 0xFF) shl 26) or ((c.inv() and 0xFF) shl 34), 42,
+                repeticionAiwa = true,
             )
-            "NEC42ext" -> nec((a and 0x3FFFFFF) or ((c and 0xFFFF) shl 26), 42)
+            "NEC42ext" -> nec((a and 0x3FFFFFF) or ((c and 0xFFFF) shl 26), 42, repeticionAiwa = true)
             "Samsung32" -> {
                 // Dirección de 8 bits (se repite) o de 16 bits (variante NECx de irdb).
                 val dir = if (a > 0xFF) a and 0xFFFF else (a and 0xFF) or ((a and 0xFF) shl 8)
@@ -115,10 +116,15 @@ object Codificador {
 
     // ---------------------------------------------------------------- familias
 
-    private fun nec(datos: Long, bits: Int): Trama {
+    private fun nec(datos: Long, bits: Int, repeticionAiwa: Boolean = false): Trama {
         val f = distancia(9000, 4500, 560, 560, 1690, datos, bits, 560)
-        // Repetición NEC: 9 ms + 2,25 ms + 560 µs cada 110 ms.
-        val rep = conSilencio(intArrayOf(9000, 2250, 560), 110_000 - 11_810)
+        val rep = if (repeticionAiwa) {
+            // Aiwa (IRP «(16,-8,1,-165)*», unidad 550 µs): 8,8 ms + 4,4 ms + 550 µs y 90,75 ms de silencio.
+            conSilencio(intArrayOf(8800, 4400, 550), 90_750)
+        } else {
+            // Repetición NEC: 9 ms + 2,25 ms + 560 µs cada 110 ms.
+            conSilencio(intArrayOf(9000, 2250, 560), 110_000 - 11_810)
+        }
         return Trama(38_000, f, rep)
     }
 
