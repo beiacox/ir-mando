@@ -99,6 +99,17 @@ class CodificadorTest {
         assertTrue("señales leídas: $n", n > 10_000)
     }
 
+    @Test fun correccion_ok_kogan_aiwa() {
+        // OK comprobado en la AIWA Google TV del usuario: NEC 0x40 / 0x0A (el archivo original dice 0x89)
+        var dentro = false
+        var ok: String? = null
+        File("src/main/assets/codigos.txt").forEachLine { l ->
+            if (l.startsWith("@")) dentro = l.startsWith("@Kogan\tKALED50XU9210STB\t")
+            else if (dentro && l.startsWith("OK\t")) ok = l
+        }
+        assertEquals("OK\tP\tNEC\t40\tA", ok)
+    }
+
     @Test fun pronto_nec() {
         // Pronto de NEC (LG power) recortado a cabecera + 2 bits + final: frecuencia ≈ 38 kHz
         val s = FormatoIr.pronto("0000 006D 0004 0000 0157 00AC 0015 0015 0015 0041 0015 0689")

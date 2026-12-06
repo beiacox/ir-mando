@@ -29,11 +29,11 @@ class BaseCodigos(val mandos: List<Mando>) {
      * blanca), después los códigos genéricos de Android/Google TV de los fabricantes que la producen.
      */
     fun gruposParaMarca(marca: String): List<GrupoEncendido> {
+        // Primero los mandos comprobados en una TV real de esa marca, luego los de la marca y sus OEM.
+        val verificados = agrupar(VERIFICADOS[marca].orEmpty().mapNotNull { mando(it) })
         val propios = agrupar(deMarca(marca))
-        if (marca !in MARCAS_BLANCAS) return propios
-        val ya = propios.map { it.senal.huella() }.toSet()
-        val oem = agrupar(mandos.filter { it.marca in FABRICANTES_OEM }).filter { it.senal.huella() !in ya }
-        return propios + oem
+        val oem = if (marca in MARCAS_BLANCAS) agrupar(mandos.filter { it.marca in FABRICANTES_OEM }) else emptyList()
+        return (verificados + propios + oem).distinctBy { it.senal.huella() }
     }
 
     /** Todos los encendidos distintos: primero AIWA y sus OEM, luego los más compartidos. */
@@ -56,6 +56,12 @@ class BaseCodigos(val mandos: List<Mando>) {
     }
 
     companion object {
+        /**
+         * Mandos de la base comprobados en televisores reales de una marca (Mando.ref). Van los primeros.
+         * AIWA Google TV de RD (2026-12-06): el Kogan KALED50XU9210STB controla todo (OK corregido en la base).
+         */
+        val VERIFICADOS = mapOf("AIWA" to listOf("Kogan|KALED50XU9210STB|flipper"))
+
         /** Marcas que venden TV fabricadas por terceros (sus mandos suelen ser los del fabricante). */
         val MARCAS_BLANCAS = setOf("AIWA")
         /** Fabricantes/plataformas de Android TV y Google TV genéricos cuyos códigos se prueban para AIWA. */

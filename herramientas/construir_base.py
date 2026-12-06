@@ -281,6 +281,15 @@ def es_tv_estricto(botones: dict) -> bool:
     return not any(k.startswith("X:") and RE_AUDIO.search(k) for k in botones)
 
 
+# Correcciones comprobadas en televisores reales: (marca, modelo, tecla) → señal.
+# El archivo de origen trae mal esa tecla; se documenta aquí quién y cuándo lo verificó.
+CORRECCIONES = {
+    # OK: Flipper-IRDB dice NEC 0x40/0x89, que no hace nada. 0x0A (el del Grandin Google TV y el Supra, misma
+    # placa) funciona en la AIWA Google TV del usuario (RD), comprobado el 2026-12-06.
+    ("Kogan", "KALED50XU9210STB", "OK"): ("P", "NEC", 0x40, 0x0A),
+}
+
+
 RE_TV = re.compile(r"(^|/)(TV[^/]*|[^/]*_TV|LCD[^/]*|LED[^/]*|Television|Plasma)(/|$)", re.I)
 
 
@@ -326,6 +335,16 @@ def main() -> int:
         modelo = re.sub(r"^Unknown_?", "", cat) or "Genérico"
         modelo = f"{modelo} ({ruta.stem})" if modelo in ("TV", "Plasma", "Genérico", "") else modelo
         anadir(m, modelo, "irdb", leer_csv(ruta))  # en AIWA solo entran los que parecen de TV
+
+    # Aplicar correcciones comprobadas
+    aplicadas = 0
+    for mrc, modelo, _fuente, b in mandos:
+        for (cm, cmod, tecla), sen in CORRECCIONES.items():
+            if mrc == cm and modelo == cmod:
+                b[tecla] = sen
+                aplicadas += 1
+    if aplicadas != len(CORRECCIONES):
+        print(f"Aviso: se aplicaron {aplicadas} de {len(CORRECCIONES)} correcciones", file=sys.stderr)
 
     # Quitar duplicados exactos (mismo conjunto de señales)
     vistos, unicos = set(), []

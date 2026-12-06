@@ -14,8 +14,10 @@ dependencias fuera de AndroidX (nada de DataStore/serialization: la caché de Gr
 ## Decisiones
 - La TV del usuario es **AIWA** (en RD se venden Google TV/Android TV de OEM, serie G: AW32B4SMG, AW43B4SFG…).
   No hay códigos públicos verificados de esos modelos: por eso el asistente AIWA sigue con los OEM
-  (`BaseCodigos.FABRICANTES_OEM`) y existe la búsqueda automática. Si el usuario confirma cuál funcionó,
-  anotarlo en `PROGRESO.md` y ponerlo primero.
+  (`BaseCodigos.FABRICANTES_OEM`) y existe la búsqueda automática. **Su TV funciona con el mando Kogan
+  KALED50XU9210STB** (OK corregido a NEC 0x40/0x0A), que va primero vía `BaseCodigos.VERIFICADOS`.
+- Teclas mal registradas en las fuentes y comprobadas en una TV real: `CORRECCIONES` en `construir_base.py`
+  (con fecha y quién lo comprobó), y una prueba en `CodificadorTest`.
 - Direcciones/comandos con la **misma convención que Flipper Zero** (NECext = 16 bits crudos, NEC42 = 13+8 bits).
   Los CSV de probonopd se leen del original (el conversor de Flipper rompe el protocolo «Aiwa»).
 - Interfaz y comentarios en español. Paquete `app.irmando` (`do` es palabra reservada en Java).

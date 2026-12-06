@@ -192,7 +192,12 @@ fun PantallaAsistente(estado: Estado, marca: String, gruposDados: List<GrupoEnce
     var i by remember { mutableIntStateOf(0) }
     var enviado by remember { mutableStateOf(false) }
     var acierto by remember { mutableStateOf<GrupoEncendido?>(null) }
-    val nPropios = remember(base, marca) { base?.deMarca(marca)?.mapNotNull { it.encendido?.huella() }?.distinct()?.size ?: 0 }
+    val nPropios = remember(base, marca) {
+        base?.let { b ->
+            (app.irmando.datos.BaseCodigos.VERIFICADOS[marca].orEmpty().mapNotNull { b.mando(it) } + b.deMarca(marca))
+                .mapNotNull { it.encendido?.huella() }.distinct().size
+        } ?: 0
+    }
 
     Cabecera(titulo ?: "Probar códigos · $marca", estado) { mod ->
         val g = acierto

@@ -15,9 +15,12 @@
   repeticiones por toque y el controlador rechazaba la mitad («ir-spi transmit too fast»): la TV recibía
   ráfagas rotas o una pulsación larga. Arreglado con pausa de 320 ms medida en el teléfono (0 rechazos) y
   reenvío de tramas completas al mantener; además la repetición de NEC42 sigue ahora el IRP de Aiwa.
-- Pendiente: que el usuario confirme OK en la TV y qué mando de la base eligió.
+- Seguía sin ir: la TV quedó con el mando **Kogan KALED50XU9210STB** (OEM probado por el asistente AIWA) y su
+  archivo de Flipper-IRDB trae OK = NEC 0x40/0x89. El Grandin (Google TV) y el Supra, misma placa, usan 0x0A.
+  **Comprobado por el usuario: OK = NEC 0x40/0x0A funciona.** Corregido en `CORRECCIONES` de
+  `construir_base.py` y el Kogan va primero para AIWA (`BaseCodigos.VERIFICADOS`).
+- Nuevo en el editor de botones: «Códigos sugeridos» (misma dirección que la TV, por nº de mandos).
 
 ## Pendiente
-- Probar en el POCO F8 Pro con la TV AIWA y anotar aquí qué código funcionó (y ponerlo primero en la base).
 - Ideas: widget de pantalla de inicio, macros (encender + entrada HDMI), control por wifi para Google TV
   (protocolo Android TV Remote v2) como alternativa al IR.
